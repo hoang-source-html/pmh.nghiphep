@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lịch nghỉ phép</title>
+<meta name="description" content="Lịch theo dõi ngày nghỉ phép của team. Đăng ký ngày nghỉ, admin phê duyệt.">
+<meta name="color-scheme" content="light dark">
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem("leave-theme"); } catch (e) {}
+  if (t !== "light" && t !== "dark") {
+    t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root, :root[data-theme="light"] {
+  --bg: #F3F7FD;
+  --surface: #FFFFFF;
+  --surface-2: #EEF3FB;
+  --text: #0F1B33;
+  --muted: #475A78;
+  --border: #D3DDEE;
+  --primary: #1D4ED8;
+  --primary-hover: #1A44BA;
+  --on-primary: #FFFFFF;
+  --primary-soft: #E3ECFE;
+  --primary-soft-text: #1B3FA8;
+  --ring: #1D4ED8;
+  --success: #0F766E;
+  --success-soft: #D9F4EF;
+  --warn: #92400E;
+  --warn-soft: #FEF0D0;
+  --danger: #B42318;
+  --danger-soft: #FDE7E4;
+  --today: #1D4ED8;
+  --weekend: #F7F9FD;
+  --shadow: 0 1px 2px rgba(15,27,51,.06), 0 8px 24px rgba(29,78,216,.08);
+  --chip-bg-l: 92%; --chip-fg-l: 25%; --chip-s: 80%;
+}
+:root[data-theme="dark"] {
+  --bg: #0A1120;
+  --surface: #111B2F;
+  --surface-2: #16223A;
+  --text: #E6EDF8;
+  --muted: #A3B3CC;
+  --border: #26364F;
+  --primary: #6AA8FF;
+  --primary-hover: #8DBFFF;
+  --on-primary: #08101F;
+  --primary-soft: #172A52;
+  --primary-soft-text: #BBD6FF;
+  --ring: #8DBFFF;
+  --success: #5EE0CC;
+  --success-soft: #0F2E2B;
+  --warn: #F6C768;
+  --warn-soft: #33270F;
+  --danger: #FF9C92;
+  --danger-soft: #3A1714;
+  --today: #6AA8FF;
+  --weekend: #0E1729;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+  --chip-bg-l: 24%; --chip-fg-l: 88%; --chip-s: 55%;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px; line-height: 1.5; min-height: 100dvh;
+  transition: background-color .2s ease, color .2s ease;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; border-radius: 8px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.skip { position: absolute; left: 12px; top: -60px; background: var(--primary); color: var(--on-primary); padding: 10px 14px; border-radius: 8px; z-index: 100; }
+.skip:focus { top: 12px; }
+svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Header */
+.top {
+  position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(8px); border-bottom: 1px solid var(--border);
+}
+.top-in { max-width: 1240px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; margin-right: auto; min-width: 0; }
+.brand-ico { width: 40px; height: 40px; border-radius: 12px; background: var(--primary); color: var(--on-primary); display: grid; place-items: center; }
+.brand h1 { font-size: 1.125rem; line-height: 1.25; margin: 0; font-weight: 700; }
+.brand p { margin: 0; font-size: .8125rem; color: var(--muted); }
+.actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.btn {
+  min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: .9375rem;
+  transition: background-color .15s ease, border-color .15s ease, transform .1s ease;
+}
+.btn:hover { background: var(--surface-2); }
+.btn:active { transform: scale(.98); }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.btn.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+.btn.danger { color: var(--danger); border-color: var(--danger); background: transparent; }
+.btn.danger:hover { background: var(--danger-soft); }
+.btn.ghost { border-color: transparent; background: transparent; }
+.btn.ghost:hover { background: var(--surface-2); }
+.btn.icon { width: 44px; padding: 0; }
+.badge { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--warn-soft); color: var(--warn); font-size: .75rem; font-weight: 700; display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
+.admin-tag { font-size: .75rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-soft-text); }
+
+/* Layout */
+main { max-width: 1240px; margin: 0 auto; padding: 20px 16px 48px; }
+.banner { display: none; margin-bottom: 16px; padding: 12px 16px; border-radius: 12px; background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger); }
+.banner.show { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); }
+
+/* Calendar */
+.cal-head { display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.cal-head h2 { margin: 0 auto 0 4px; font-size: 1.25rem; font-weight: 700; text-transform: capitalize; }
+.legend { padding: 10px 16px 0; font-size: .8125rem; color: var(--muted); }
+.dow { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); padding: 12px 12px 0; gap: 6px; }
+.dow div { text-align: center; font-size: .8125rem; font-weight: 600; color: var(--muted); padding: 4px 0; }
+.dow div.we { color: var(--primary-soft-text); }
+.days { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 6px; padding: 8px 12px 14px; }
+.day {
+  position: relative; min-height: 98px; padding: 8px; text-align: left; border-radius: 12px; border: 1px solid var(--border);
+  background: var(--surface); display: flex; flex-direction: column; gap: 4px; overflow: hidden;
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.day:hover { border-color: var(--primary); background: var(--primary-soft); }
+.day.blank { visibility: hidden; border: 0; }
+.day.we { background: var(--weekend); }
+.day.sel { border-color: var(--primary); box-shadow: inset 0 0 0 2px var(--primary); background: var(--primary-soft); }
+.day .n { font-weight: 600; font-size: .9375rem; font-variant-numeric: tabular-nums; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; }
+.day.today .n { background: var(--today); color: var(--on-primary); }
+.day .cnt { position: absolute; right: 8px; top: 8px; font-size: .75rem; font-weight: 700; color: var(--primary-soft-text); background: var(--primary-soft); padding: 2px 8px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.day.sel .cnt { background: var(--surface); }
+.chips { display: flex; flex-direction: column; gap: 3px; margin-top: 2px; }
+.chip {
+  font-size: .78rem; line-height: 1.25; font-weight: 500; padding: 2px 8px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: hsl(var(--h) var(--chip-s) var(--chip-bg-l)); color: hsl(var(--h) 70% var(--chip-fg-l));
+}
+.more { font-size: .75rem; color: var(--muted); padding-left: 4px; font-weight: 600; }
+.skel { height: 98px; border-radius: 12px; background: var(--surface-2); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .55; } }
+
+/* Side panel */
+.side { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 84px; }
+.panel { padding: 16px; }
+.panel h3 { margin: 0 0 2px; font-size: 1.0625rem; font-weight: 700; }
+.panel .sub { margin: 0 0 12px; font-size: .875rem; color: var(--muted); }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; align-items: center; gap: 12px; padding: 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+.av { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .875rem; flex: none; background: hsl(var(--h) var(--chip-s) var(--chip-bg-l)); color: hsl(var(--h) 70% var(--chip-fg-l)); }
+.row .who { min-width: 0; flex: 1; }
+.row .who b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.row .who span { font-size: .8125rem; color: var(--muted); overflow-wrap: anywhere; }
+.empty { padding: 18px 12px; text-align: center; color: var(--muted); font-size: .9375rem; border: 1px dashed var(--border); border-radius: 12px; }
+.sum-row { display: flex; align-items: center; gap: 10px; font-size: .9375rem; }
+.sum-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sum-row .bar { flex: 0 0 72px; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.sum-row .bar i { display: block; height: 100%; background: var(--primary); border-radius: 3px; }
+.sum-row .v { width: 56px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.mini-btn { min-height: 44px; min-width: 44px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); display: grid; place-items: center; }
+.mini-btn:hover { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+
+/* Dialogs */
+dialog { border: 1px solid var(--border); border-radius: 18px; padding: 0; background: var(--surface); color: var(--text); width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); box-shadow: 0 24px 64px rgba(0,0,0,.35); }
+dialog::backdrop { background: rgba(6, 12, 28, .6); backdrop-filter: blur(2px); }
+dialog[open] { animation: pop .18s ease-out; }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+.dh { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.dh h2 { margin: 0; font-size: 1.125rem; font-weight: 700; margin-right: auto; }
+.db { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-weight: 600; font-size: .9375rem; }
+.field .req { color: var(--danger); }
+.field input, .field select, .field textarea {
+  min-height: 46px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); width: 100%;
+}
+.field textarea { min-height: 88px; resize: vertical; }
+.field input:hover, .field select:hover, .field textarea:hover { border-color: var(--muted); }
+.field [aria-invalid="true"] { border-color: var(--danger); }
+.help { font-size: .8125rem; color: var(--muted); }
+.err { font-size: .875rem; color: var(--danger); font-weight: 500; min-height: 0; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.df { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; padding-top: 4px; }
+.note-admin { display: flex; gap: 8px; align-items: center; font-size: .875rem; padding: 10px 12px; border-radius: 10px; background: var(--success-soft); color: var(--success); font-weight: 500; }
+.note-admin[hidden] { display: none; }
+.req-card { border: 1px solid var(--border); border-radius: 14px; padding: 14px; background: var(--surface-2); display: flex; flex-direction: column; gap: 10px; }
+.req-top { display: flex; align-items: center; gap: 12px; }
+.req-meta { font-size: .875rem; color: var(--muted); }
+.req-note { font-size: .9375rem; background: var(--surface); border-radius: 8px; padding: 8px 10px; border: 1px solid var(--border); overflow-wrap: anywhere; }
+.req-act { display: flex; gap: 8px; }
+.req-act .btn { flex: 1; }
+.toasts { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 200; display: flex; flex-direction: column; gap: 8px; width: min(440px, calc(100vw - 24px)); pointer-events: none; }
+.toast { background: var(--text); color: var(--bg); padding: 12px 16px; border-radius: 12px; font-weight: 500; box-shadow: var(--shadow); animation: pop .2s ease-out; display: flex; gap: 10px; align-items: center; }
+.toast.err { background: var(--danger); color: #fff; }
+:root[data-theme="dark"] .toast.err { color: #1c0705; }
+footer { text-align: center; color: var(--muted); font-size: .8125rem; margin-top: 20px; }
+
+@media (max-width: 960px) {
+  .grid { grid-template-columns: 1fr; }
+  .side { position: static; }
+}
+@media (max-width: 640px) {
+  main { padding: 12px 8px 40px; }
+  .top-in { padding: 10px 12px; }
+  .brand p { display: none; }
+  .btn .lbl-hide { display: none; }
+  .dow, .days { gap: 4px; padding-left: 6px; padding-right: 6px; }
+  .day { min-height: 60px; padding: 4px; align-items: center; border-radius: 10px; }
+  .day .n { width: 26px; height: 26px; font-size: .875rem; }
+  .day .cnt { position: static; margin-top: 2px; padding: 0 7px; }
+  .chips, .more { display: none; }
+  .two { grid-template-columns: 1fr; }
+  .skel { height: 60px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#cal">Bỏ qua đến lịch</a>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <div class="brand-ico" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+      <div>
+        <h1 id="appTitle">Lịch nghỉ phép</h1>
+        <p>Chỉ hiển thị ngày nghỉ đã được duyệt</p>
+      </div>
+    </div>
+    <div class="actions" id="actions"></div>
+  </div>
+</header>
+
+<main id="main">
+  <div class="banner" id="banner" role="alert"><span id="bannerMsg"></span><button class="btn" id="retry" type="button">Thử lại</button></div>
+  <div class="grid">
+    <section class="card" aria-labelledby="monthTitle" id="cal">
+      <div class="cal-head">
+        <button class="btn icon" id="prev" type="button" aria-label="Tháng trước"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button class="btn icon" id="next" type="button" aria-label="Tháng sau"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+        <h2 id="monthTitle" aria-live="polite"></h2>
+        <button class="btn" id="today" type="button">Hôm nay</button>
+      </div>
+      <div class="dow" aria-hidden="true"><div>T2</div><div>T3</div><div>T4</div><div>T5</div><div>T6</div><div class="we">T7</div><div class="we">CN</div></div>
+      <div class="days" id="days" aria-busy="true"></div>
+    </section>
+
+    <aside class="side" aria-label="Chi tiết">
+      <section class="card panel" aria-live="polite">
+        <h3 id="dayTitle">Chi tiết ngày</h3>
+        <p class="sub" id="daySub"></p>
+        <ul class="list" id="dayList"></ul>
+      </section>
+      <section class="card panel">
+        <h3>Tổng hợp trong tháng</h3>
+        <p class="sub">Số ngày nghỉ đã duyệt của mỗi người</p>
+        <ul class="list" id="sumList"></ul>
+      </section>
+    </aside>
+  </div>
+  <footer>Ngày nghỉ chỉ xuất hiện trên lịch sau khi admin phê duyệt.</footer>
+</main>
+
+<!-- Đăng ký -->
+<dialog id="dlgReg" aria-labelledby="regTitle">
+  <form id="regForm" novalidate>
+    <div class="dh"><h2 id="regTitle">Đăng ký nghỉ phép</h2><button class="btn icon ghost" type="button" data-close aria-label="Đóng"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div class="db">
+      <div class="note-admin" id="regAdminNote" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Bạn đang là admin: ngày nghỉ được duyệt và hiện lên lịch ngay.</span></div>
+      <div class="field">
+        <label for="fMember">Người nghỉ <span class="req" aria-hidden="true">*</span></label>
+        <select id="fMember" required aria-describedby="eMember"></select>
+        <div class="err" id="eMember" role="alert"></div>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label for="fFrom">Từ ngày <span class="req" aria-hidden="true">*</span></label>
+          <input type="date" id="fFrom" required aria-describedby="eFrom">
+          <div class="err" id="eFrom" role="alert"></div>
+        </div>
+        <div class="field">
+          <label for="fTo">Đến ngày <span class="req" aria-hidden="true">*</span></label>
+          <input type="date" id="fTo" required aria-describedby="eTo">
+          <div class="err" id="eTo" role="alert"></div>
+        </div>
+      </div>
+      <p class="help" id="regCount" aria-live="polite" style="margin:-6px 0 0"></p>
+      <div class="field">
+        <label for="fNote">Ghi chú (không bắt buộc)</label>
+        <textarea id="fNote" maxlength="300" aria-describedby="hNote"></textarea>
+        <div class="help" id="hNote">Ví dụ: nghỉ phép năm, việc gia đình. Tối đa 300 ký tự.</div>
+      </div>
+      <div class="err" id="eForm" role="alert"></div>
+      <div class="df">
+        <button class="btn" type="button" data-close>Hủy</button>
+        <button class="btn primary" type="submit" id="regSubmit">Gửi đăng ký</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- Đăng nhập admin -->
+<dialog id="dlgLogin" aria-labelledby="loginTitle">
+  <form id="loginForm" novalidate>
+    <div class="dh"><h2 id="loginTitle">Đăng nhập admin</h2><button class="btn icon ghost" type="button" data-close aria-label="Đóng"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div class="db">
+      <div class="field">
+        <label for="lEmail">Email</label>
+        <input id="lEmail" type="email" autocomplete="username" inputmode="email" required>
+      </div>
+      <div class="field">
+        <label for="lPass">Mật khẩu</label>
+        <input id="lPass" type="password" autocomplete="current-password" required>
+        <button class="btn ghost" type="button" id="togglePass" aria-pressed="false" style="align-self:flex-start;min-height:44px">Hiện mật khẩu</button>
+      </div>
+      <div class="err" id="eLogin" role="alert"></div>
+      <div class="df">
+        <button class="btn" type="button" data-close>Hủy</button>
+        <button class="btn primary" type="submit" id="loginSubmit">Đăng nhập</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- Chờ duyệt -->
+<dialog id="dlgPending" aria-labelledby="penTitle">
+  <div class="dh"><h2 id="penTitle">Đơn chờ duyệt</h2><button class="btn icon ghost" type="button" data-close aria-label="Đóng"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="db"><div class="list" id="penList"></div></div>
+</dialog>
+
+<!-- Nhân sự -->
+<dialog id="dlgMembers" aria-labelledby="memTitle">
+  <div class="dh"><h2 id="memTitle">Quản lý nhân sự</h2><button class="btn icon ghost" type="button" data-close aria-label="Đóng"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="db">
+    <form id="memForm" novalidate>
+      <div class="field">
+        <label for="mNames">Thêm nhân sự</label>
+        <textarea id="mNames" aria-describedby="mHelp" placeholder="Nguyễn Văn A&#10;Trần Thị B"></textarea>
+        <div class="help" id="mHelp">Mỗi dòng là một người. Có thể dán cả danh sách.</div>
+      </div>
+      <div class="df"><button class="btn primary" type="submit" id="memAdd">Thêm vào danh sách</button></div>
+    </form>
+    <ul class="list" id="memList"></ul>
+  </div>
+</dialog>
+
+<!-- Xác nhận -->
+<dialog id="dlgConfirm" aria-labelledby="cfTitle">
+  <div class="dh"><h2 id="cfTitle">Xác nhận</h2></div>
+  <div class="db">
+    <p id="cfMsg" style="margin:0"></p>
+    <div class="df">
+      <button class="btn" type="button" id="cfNo">Hủy</button>
+      <button class="btn danger" type="button" id="cfYes">Xóa</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+(function () {
+  "use strict";
+  var cfg = window.APP_CONFIG || {};
+  var sb = null;
+  try {
+    if (cfg.SUPABASE_URL && cfg.SUPABASE_KEY && window.supabase) {
+      sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_KEY);
+    }
+  } catch (e) { sb = null; }
+  if (cfg.TITLE) { document.getElementById("appTitle").textContent = cfg.TITLE; document.title = cfg.TITLE; }
+
+  /* ---------- helpers ---------- */
+  var $ = function (id) { return document.getElementById(id); };
+  var ICON = {
+    plus: '<path d="M5 12h14M12 5v14"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>',
+    moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    login: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
+    logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    x: '<path d="M18 6 6 18M6 6l12 12"/>',
+    trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>'
+  };
+  function ico(n) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + ICON[n] + '</svg>'; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function ymd(y, m, d) { return y + "-" + pad(m + 1) + "-" + pad(d); }
+  function parse(s) { var p = s.split("-"); return { y: +p[0], m: +p[1] - 1, d: +p[2] }; }
+  function dim(y, m) { return new Date(y, m + 1, 0).getDate(); }
+  function utc(s) { var p = parse(s); return Date.UTC(p.y, p.m, p.d); }
+  function diffDays(a, b) { return Math.round((utc(b) - utc(a)) / 86400000); }
+  function addDays(s, n) { var t = new Date(utc(s) + n * 86400000); return ymd(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()); }
+  function dmy(s) { var p = parse(s); return pad(p.d) + "/" + pad(p.m + 1); }
+  function rangeText(a, b) { return a === b ? dmy(a) : dmy(a) + " – " + dmy(b); }
+  function weekdayName(s) { var p = parse(s); return ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"][new Date(p.y, p.m, p.d).getDay()]; }
+  function hue(name) { var h = 0; for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0; return 195 + (h % 7) * 9; }
+  function given(name) { var p = name.trim().split(/\s+/); return p[p.length - 1] || name; }
+  function initials(name) { var p = name.trim().split(/\s+/); var s = p.length > 1 ? p[p.length - 2][0] + p[p.length - 1][0] : p[0].slice(0, 2); return s.toUpperCase(); }
+  function localToday() { var t = new Date(); return ymd(t.getFullYear(), t.getMonth(), t.getDate()); }
+
+  function toast(msg, isErr) {
+    var el = document.createElement("div");
+    el.className = "toast" + (isErr ? " err" : "");
+    el.textContent = msg;
+    $("toasts").appendChild(el);
+    setTimeout(function () { el.remove(); }, isErr ? 6000 : 4000);
+  }
+
+  /* ---------- state ---------- */
+  var now = new Date();
+  var S = {
+    y: now.getFullYear(), m: now.getMonth(), selected: localToday(),
+    members: [], leaves: [], pending: [], isAdmin: false, user: null, loading: true
+  };
+  var hm = /^#(\d{4})-(\d{2})$/.exec(location.hash || "");
+  if (hm && +hm[2] >= 1 && +hm[2] <= 12) { S.y = +hm[1]; S.m = +hm[2] - 1; S.selected = ymd(S.y, S.m, 1); }
+  var memberById = {};
+
+  /* ---------- data ---------- */
+  function showError(msg) { $("bannerMsg").textContent = msg; $("banner").classList.add("show"); }
+  function clearError() { $("banner").classList.remove("show"); }
+
+  async function loadMembers() {
+    var r = await sb.from("leave_members").select("id,name,active").order("name");
+    if (r.error) throw r.error;
+    S.members = r.data || [];
+    memberById = {};
+    S.members.forEach(function (m) { memberById[m.id] = m; });
+  }
+  async function loadLeaves() {
+    var a = ymd(S.y, S.m, 1), b = ymd(S.y, S.m, dim(S.y, S.m));
+    var r = await sb.from("leave_requests").select("id,member_id,start_date,end_date,note,source").eq("status", "approved").lte("start_date", b).gte("end_date", a);
+    if (r.error) throw r.error;
+    S.leaves = r.data || [];
+  }
+  async function loadPending() {
+    if (!S.isAdmin) { S.pending = []; return; }
+    var r = await sb.from("leave_requests").select("id,member_id,start_date,end_date,note,created_at").eq("status", "pending").order("created_at");
+    if (r.error) throw r.error;
+    S.pending = r.data || [];
+  }
+  async function refresh(opts) {
+    if (!sb) { showError("Chưa kết nối được dữ liệu. Kiểm tra config.js và kết nối mạng."); S.loading = false; renderAll(); return; }
+    try {
+      if (!opts || opts.members !== false) await loadMembers();
+      await Promise.all([loadLeaves(), loadPending()]);
+      clearError();
+    } catch (e) {
+      showError("Không tải được dữ liệu: " + (e && e.message ? e.message : "lỗi không xác định"));
+    }
+    S.loading = false;
+    renderAll();
+  }
+  async function checkAdmin() {
+    S.isAdmin = false;
+    var s = await sb.auth.getSession();
+    S.user = s && s.data && s.data.session ? s.data.session.user : null;
+    if (S.user) {
+      var r = await sb.from("leave_admins").select("email").limit(1);
+      S.isAdmin = !!(r.data && r.data.length);
+    }
+  }
+
+  /* ---------- derived ---------- */
+  function byDay() {
+    var map = {}, first = ymd(S.y, S.m, 1), last = ymd(S.y, S.m, dim(S.y, S.m));
+    S.leaves.forEach(function (l) {
+      var a = l.start_date < first ? first : l.start_date;
+      var b = l.end_date > last ? last : l.end_date;
+      for (var d = a; d <= b; d = addDays(d, 1)) { (map[d] = map[d] || []).push(l); }
+    });
+    return map;
+  }
+  function nameOf(id) { return memberById[id] ? memberById[id].name : "(đã xóa)"; }
+
+  /* ---------- render ---------- */
+  function renderActions() {
+    var h = "";
+    h += '<button class="btn primary" id="btnReg" type="button">' + ico("plus") + '<span>' + (S.isAdmin ? "Thêm ngày nghỉ" : "Đăng ký nghỉ") + '</span></button>';
+    if (S.isAdmin) {
+      h += '<button class="btn" id="btnPen" type="button">' + ico("clock") + '<span class="lbl-hide">Chờ duyệt</span>' + (S.pending.length ? '<span class="badge" aria-label="' + S.pending.length + ' đơn chờ duyệt">' + S.pending.length + '</span>' : "") + '</button>';
+      h += '<button class="btn" id="btnMem" type="button">' + ico("users") + '<span class="lbl-hide">Nhân sự</span></button>';
+      h += '<span class="admin-tag">Admin</span>';
+      h += '<button class="btn icon" id="btnOut" type="button" aria-label="Đăng xuất">' + ico("logout") + '</button>';
+    } else {
+      h += '<button class="btn" id="btnIn" type="button">' + ico("login") + '<span class="lbl-hide">Admin</span></button>';
+    }
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    h += '<button class="btn icon" id="btnTheme" type="button" aria-label="' + (dark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối") + '">' + ico(dark ? "sun" : "moon") + '</button>';
+    $("actions").innerHTML = h;
+  }
+
+  function renderCalendar() {
+    var months = ["Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6", "Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"];
+    $("monthTitle").textContent = months[S.m] + " " + S.y;
+    var box = $("days");
+    box.setAttribute("aria-busy", S.loading ? "true" : "false");
+    if (S.loading) { var sk = ""; for (var i = 0; i < 35; i++) sk += '<div class="skel"></div>'; box.innerHTML = sk; return; }
+    var map = byDay(), first = new Date(S.y, S.m, 1), off = (first.getDay() + 6) % 7, n = dim(S.y, S.m), today = localToday(), h = "";
+    for (var b = 0; b < off; b++) h += '<div class="day blank" aria-hidden="true"></div>';
+    for (var d = 1; d <= n; d++) {
+      var key = ymd(S.y, S.m, d), list = map[key] || [], dow = (off + d - 1) % 7, we = dow >= 5;
+      var cls = "day" + (we ? " we" : "") + (key === today ? " today" : "") + (key === S.selected ? " sel" : "");
+      var label = "Ngày " + d + " tháng " + (S.m + 1) + (list.length ? ", " + list.length + " người nghỉ" : ", không ai nghỉ") + (key === today ? ", hôm nay" : "");
+      h += '<button type="button" class="' + cls + '" data-day="' + key + '" aria-label="' + label + '"' + (key === S.selected ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>';
+      h += '<span class="n">' + d + '</span>';
+      if (list.length) {
+        h += '<span class="cnt" aria-hidden="true">' + list.length + '</span><span class="chips" aria-hidden="true">';
+        list.slice(0, 2).forEach(function (l) { var nm = nameOf(l.member_id); h += '<span class="chip" style="--h:' + hue(nm) + '">' + esc(given(nm)) + '</span>'; });
+        h += '</span>';
+        if (list.length > 2) h += '<span class="more" aria-hidden="true">+' + (list.length - 2) + ' người</span>';
+      }
+      h += '</button>';
+    }
+    box.innerHTML = h;
+  }
+
+  function renderDay() {
+    var map = byDay(), list = map[S.selected] || [], p = parse(S.selected);
+    $("dayTitle").textContent = weekdayName(S.selected) + ", " + pad(p.d) + "/" + pad(p.m + 1) + "/" + p.y;
+    $("daySub").textContent = S.loading ? "Đang tải…" : list.length ? list.length + " người nghỉ" : "Không có ai nghỉ ngày này";
+    var h = "";
+    if (!S.loading && !list.length) h = '<li class="empty">Cả team đi làm đủ.</li>';
+    list.forEach(function (l) {
+      var nm = nameOf(l.member_id);
+      h += '<li class="row"><span class="av" style="--h:' + hue(nm) + '" aria-hidden="true">' + esc(initials(nm)) + '</span><div class="who"><b>' + esc(nm) + '</b><span>' + esc(rangeText(l.start_date, l.end_date)) + (l.note ? " · " + esc(l.note) : "") + '</span></div>';
+      if (S.isAdmin) h += '<button class="mini-btn" type="button" data-del="' + l.id + '" aria-label="Xóa ngày nghỉ của ' + esc(nm) + '">' + ico("trash") + '</button>';
+      h += '</li>';
+    });
+    $("dayList").innerHTML = h;
+  }
+
+  function renderSummary() {
+    var first = ymd(S.y, S.m, 1), last = ymd(S.y, S.m, dim(S.y, S.m)), tot = {};
+    S.leaves.forEach(function (l) {
+      var a = l.start_date < first ? first : l.start_date, b = l.end_date > last ? last : l.end_date;
+      tot[l.member_id] = (tot[l.member_id] || 0) + diffDays(a, b) + 1;
+    });
+    var arr = Object.keys(tot).map(function (k) { return { id: k, v: tot[k] }; }).sort(function (a, b) { return b.v - a.v; });
+    var max = arr.length ? arr[0].v : 1, h = "";
+    if (!arr.length) h = '<li class="empty">' + (S.loading ? "Đang tải…" : "Chưa có ngày nghỉ nào trong tháng này.") + '</li>';
+    arr.forEach(function (r) {
+      var nm = nameOf(r.id);
+      h += '<li class="sum-row"><span class="nm" title="' + esc(nm) + '">' + esc(nm) + '</span><span class="bar" aria-hidden="true"><i style="width:' + Math.round(r.v / max * 100) + '%"></i></span><span class="v">' + r.v + ' ngày</span></li>';
+    });
+    $("sumList").innerHTML = h;
+  }
+
+  function renderAll() { renderActions(); renderCalendar(); renderDay(); renderSummary(); if ($("dlgPending").open) renderPending(); if ($("dlgMembers").open) renderMembers(); }
+
+  /* ---------- events ---------- */
+  function setMonth(y, m) {
+    S.y = y; S.m = m;
+    var today = localToday(), p = parse(today);
+    S.selected = (p.y === y && p.m === m) ? today : ymd(y, m, 1);
+    history.replaceState(null, "", "#" + y + "-" + pad(m + 1));
+    S.loading = true; renderAll();
+    refresh({ members: false });
+  }
+  $("prev").addEventListener("click", function () { setMonth(S.m === 0 ? S.y - 1 : S.y, S.m === 0 ? 11 : S.m - 1); });
+  $("next").addEventListener("click", function () { setMonth(S.m === 11 ? S.y + 1 : S.y, S.m === 11 ? 0 : S.m + 1); });
+  $("today").addEventListener("click", function () { var t = new Date(); setMonth(t.getFullYear(), t.getMonth()); });
+  $("retry").addEventListener("click", function () { S.loading = true; renderAll(); refresh(); });
+
+  $("days").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-day]"); if (!b) return;
+    S.selected = b.getAttribute("data-day");
+    renderCalendar(); renderDay();
+    var again = document.querySelector('[data-day="' + S.selected + '"]'); if (again) again.focus();
+    if (window.matchMedia("(max-width: 960px)").matches) $("dayTitle").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+  $("dayList").addEventListener("click", async function (e) {
+    var b = e.target.closest("[data-del]"); if (!b) return;
+    var id = b.getAttribute("data-del");
+    if (!(await confirmBox("Xóa ngày nghỉ này khỏi lịch? Thao tác không hoàn tác được.", "Xóa"))) return;
+    var r = await sb.from("leave_requests").delete().eq("id", id);
+    if (r.error) { toast("Không xóa được: " + r.error.message, true); return; }
+    toast("Đã xóa ngày nghỉ."); refresh({ members: false });
+  });
+
+  $("actions").addEventListener("click", async function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    if (b.id === "btnReg") openRegister();
+    else if (b.id === "btnIn") { $("eLogin").textContent = ""; $("dlgLogin").showModal(); $("lEmail").focus(); }
+    else if (b.id === "btnOut") { await sb.auth.signOut(); S.isAdmin = false; S.user = null; S.pending = []; toast("Đã đăng xuất."); refresh({ members: false }); }
+    else if (b.id === "btnPen") { renderPending(); $("dlgPending").showModal(); }
+    else if (b.id === "btnMem") { renderMembers(); $("dlgMembers").showModal(); }
+    else if (b.id === "btnTheme") {
+      var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      try { localStorage.setItem("leave-theme", next); } catch (er) {}
+      renderActions(); var t = $("btnTheme"); if (t) t.focus();
+    }
+  });
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("[data-close]")) { var d = e.target.closest("dialog"); if (d) d.close(); }
+    if (e.target.tagName === "DIALOG") e.target.close();
+  });
+
+  /* ---------- confirm ---------- */
+  function confirmBox(msg, yesLabel) {
+    return new Promise(function (resolve) {
+      var dlg = $("dlgConfirm"); $("cfMsg").textContent = msg; $("cfYes").textContent = yesLabel || "Đồng ý";
+      function done(v) { $("cfYes").onclick = null; $("cfNo").onclick = null; dlg.onclose = null; if (dlg.open) dlg.close(); resolve(v); }
+      $("cfYes").onclick = function () { done(true); };
+      $("cfNo").onclick = function () { done(false); };
+      dlg.onclose = function () { done(false); };
+      dlg.showModal(); $("cfNo").focus();
+    });
+  }
+
+  /* ---------- register ---------- */
+  function setErr(id, inputId, msg) { $(id).textContent = msg || ""; var el = $(inputId); if (msg) el.setAttribute("aria-invalid", "true"); else el.removeAttribute("aria-invalid"); }
+  function updateCount() {
+    var a = $("fFrom").value, b = $("fTo").value;
+    $("regCount").textContent = a && b && b >= a ? "Tổng cộng " + (diffDays(a, b) + 1) + " ngày (tính cả thứ bảy, chủ nhật)." : "";
+  }
+  function openRegister() {
+    if (!S.members.filter(function (m) { return m.active; }).length) {
+      toast(S.isAdmin ? "Danh sách nhân sự đang trống. Hãy thêm tên trong mục Nhân sự." : "Danh sách nhân sự chưa có. Báo admin cập nhật giúp nhé.", true);
+      return;
+    }
+    $("regTitle").textContent = S.isAdmin ? "Thêm ngày nghỉ (admin)" : "Đăng ký nghỉ phép";
+    $("regSubmit").textContent = S.isAdmin ? "Lưu và hiện lên lịch" : "Gửi đăng ký";
+    $("regAdminNote").hidden = !S.isAdmin;
+    var opts = '<option value="">Chọn tên…</option>';
+    S.members.filter(function (m) { return m.active; }).forEach(function (m) { opts += '<option value="' + m.id + '">' + esc(m.name) + '</option>'; });
+    $("fMember").innerHTML = opts;
+    $("fFrom").value = S.selected; $("fTo").value = S.selected; $("fNote").value = "";
+    ["eMember", "eFrom", "eTo", "eForm"].forEach(function (i) { $(i).textContent = ""; });
+    ["fMember", "fFrom", "fTo"].forEach(function (i) { $(i).removeAttribute("aria-invalid"); });
+    updateCount();
+    $("dlgReg").showModal(); $("fMember").focus();
+  }
+  $("fFrom").addEventListener("change", function () { if (!$("fTo").value || $("fTo").value < $("fFrom").value) $("fTo").value = $("fFrom").value; updateCount(); });
+  $("fTo").addEventListener("change", updateCount);
+  $("regForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var member = $("fMember").value, a = $("fFrom").value, b = $("fTo").value, note = $("fNote").value.trim(), bad = null;
+    setErr("eMember", "fMember", member ? "" : "Hãy chọn tên người nghỉ."); if (!member) bad = bad || "fMember";
+    setErr("eFrom", "fFrom", a ? "" : "Hãy chọn ngày bắt đầu."); if (!a) bad = bad || "fFrom";
+    var toMsg = !b ? "Hãy chọn ngày kết thúc." : (a && b < a ? "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu." : (a && diffDays(a, b) > 30 ? "Mỗi đơn tối đa 31 ngày. Hãy tách thành nhiều đơn." : ""));
+    setErr("eTo", "fTo", toMsg); if (toMsg) bad = bad || "fTo";
+    if (bad) { $(bad).focus(); return; }
+    var btn = $("regSubmit"), label = btn.textContent; btn.disabled = true; btn.textContent = "Đang gửi…";
+    var row = { member_id: member, start_date: a, end_date: b, note: note || null };
+    if (S.isAdmin) { row.status = "approved"; row.source = "admin"; row.decided_at = new Date().toISOString(); } else { row.status = "pending"; row.source = "request"; }
+    var r = await sb.from("leave_requests").insert(row);
+    btn.disabled = false; btn.textContent = label;
+    if (r.error) { $("eForm").textContent = "Không gửi được: " + r.error.message + ". Hãy thử lại."; return; }
+    $("dlgReg").close();
+    toast(S.isAdmin ? "Đã thêm ngày nghỉ vào lịch." : "Đã gửi đăng ký. Ngày nghỉ sẽ hiện trên lịch sau khi admin duyệt.");
+    if (S.isAdmin) { var p = parse(a); if (p.y !== S.y || p.m !== S.m) { setMonth(p.y, p.m); return; } }
+    refresh({ members: false });
+  });
+
+  /* ---------- login ---------- */
+  $("togglePass").addEventListener("click", function () {
+    var show = $("lPass").type === "password"; $("lPass").type = show ? "text" : "password";
+    this.textContent = show ? "Ẩn mật khẩu" : "Hiện mật khẩu"; this.setAttribute("aria-pressed", show ? "true" : "false");
+  });
+  $("loginForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var email = $("lEmail").value.trim(), pw = $("lPass").value;
+    if (!email || !pw) { $("eLogin").textContent = "Nhập email và mật khẩu."; return; }
+    var btn = $("loginSubmit"); btn.disabled = true; btn.textContent = "Đang đăng nhập…"; $("eLogin").textContent = "";
+    var r = await sb.auth.signInWithPassword({ email: email, password: pw });
+    if (r.error) { btn.disabled = false; btn.textContent = "Đăng nhập"; $("eLogin").textContent = "Sai email hoặc mật khẩu. Kiểm tra lại rồi thử lại."; return; }
+    await checkAdmin();
+    btn.disabled = false; btn.textContent = "Đăng nhập";
+    if (!S.isAdmin) { await sb.auth.signOut(); S.user = null; $("eLogin").textContent = "Tài khoản này chưa được cấp quyền admin."; return; }
+    $("lPass").value = ""; $("dlgLogin").close(); toast("Đã đăng nhập admin.");
+    refresh({ members: false });
+  });
+
+  /* ---------- pending ---------- */
+  function renderPending() {
+    var h = "";
+    if (!S.pending.length) h = '<div class="empty">Không có đơn nào chờ duyệt.</div>';
+    S.pending.forEach(function (r) {
+      var nm = nameOf(r.member_id), days = diffDays(r.start_date, r.end_date) + 1;
+      h += '<div class="req-card"><div class="req-top"><span class="av" style="--h:' + hue(nm) + '" aria-hidden="true">' + esc(initials(nm)) + '</span><div class="who"><b>' + esc(nm) + '</b><div class="req-meta">' + esc(rangeText(r.start_date, r.end_date)) + " · " + days + ' ngày</div></div></div>';
+      if (r.note) h += '<div class="req-note">' + esc(r.note) + '</div>';
+      h += '<div class="req-act"><button class="btn primary" type="button" data-ok="' + r.id + '">' + ico("check") + 'Duyệt</button><button class="btn danger" type="button" data-no="' + r.id + '">' + ico("x") + 'Từ chối</button></div></div>';
+    });
+    $("penList").innerHTML = h;
+  }
+  $("penList").addEventListener("click", async function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    var ok = b.getAttribute("data-ok"), no = b.getAttribute("data-no"), id = ok || no; if (!id) return;
+    b.disabled = true;
+    var r = await sb.from("leave_requests").update({ status: ok ? "approved" : "rejected", decided_at: new Date().toISOString() }).eq("id", id);
+    if (r.error) { b.disabled = false; toast("Không cập nhật được: " + r.error.message, true); return; }
+    toast(ok ? "Đã duyệt. Ngày nghỉ đã hiện trên lịch." : "Đã từ chối đơn.");
+    await refresh({ members: false });
+  });
+
+  /* ---------- members ---------- */
+  function renderMembers() {
+    var h = "";
+    if (!S.members.length) h = '<li class="empty">Chưa có nhân sự nào.</li>';
+    S.members.forEach(function (m) {
+      h += '<li class="row"><span class="av" style="--h:' + hue(m.name) + '" aria-hidden="true">' + esc(initials(m.name)) + '</span><div class="who"><b>' + esc(m.name) + '</b>' + (m.active ? "" : '<span>Đang ẩn khỏi danh sách đăng ký</span>') + '</div>' +
+        '<button class="btn" type="button" data-toggle="' + m.id + '">' + (m.active ? "Ẩn" : "Hiện") + '</button>' +
+        '<button class="mini-btn" type="button" data-rm="' + m.id + '" aria-label="Xóa ' + esc(m.name) + '">' + ico("trash") + '</button></li>';
+    });
+    $("memList").innerHTML = h;
+  }
+  $("memForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var seen = {}, names = $("mNames").value.split(/\r?\n/).map(function (s) { return s.trim().replace(/\s+/g, " "); }).filter(function (s) { if (!s || seen[s.toLowerCase()]) return false; seen[s.toLowerCase()] = 1; return true; });
+    var exist = {}; S.members.forEach(function (m) { exist[m.name.toLowerCase()] = 1; });
+    names = names.filter(function (s) { return !exist[s.toLowerCase()]; });
+    if (!names.length) { toast("Không có tên mới để thêm.", true); return; }
+    var btn = $("memAdd"); btn.disabled = true;
+    var r = await sb.from("leave_members").insert(names.map(function (n) { return { name: n }; }));
+    btn.disabled = false;
+    if (r.error) { toast("Không thêm được: " + r.error.message, true); return; }
+    $("mNames").value = ""; toast("Đã thêm " + names.length + " người."); await refresh();
+  });
+  $("memList").addEventListener("click", async function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    var t = b.getAttribute("data-toggle"), rm = b.getAttribute("data-rm");
+    if (t) {
+      var m = memberById[t]; var r = await sb.from("leave_members").update({ active: !m.active }).eq("id", t);
+      if (r.error) { toast("Không cập nhật được: " + r.error.message, true); return; }
+      await refresh();
+    } else if (rm) {
+      if (!(await confirmBox("Xóa " + memberById[rm].name + " sẽ xóa luôn toàn bộ ngày nghỉ của người này. Nếu chỉ muốn ngừng nhận đăng ký, hãy chọn Ẩn.", "Xóa hẳn"))) return;
+      var d = await sb.from("leave_members").delete().eq("id", rm);
+      if (d.error) { toast("Không xóa được: " + d.error.message, true); return; }
+      toast("Đã xóa nhân sự."); await refresh();
+    }
+  });
+
+  /* ---------- boot ---------- */
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && sb) refresh({ members: false }); });
+  renderAll();
+  (async function () {
+    if (sb) { try { await checkAdmin(); } catch (e) {} sb.auth.onAuthStateChange(function () {}); }
+    await refresh();
+  })();
+})();
+</script>
+</body>
+</html>
