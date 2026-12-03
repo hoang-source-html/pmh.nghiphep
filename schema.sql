@@ -67,3 +67,32 @@ grant select on public.leave_admins to authenticated;
 
 -- THÊM ADMIN (thay email bằng email của admin, đã tạo ở Authentication > Users):
 -- insert into public.leave_admins (email) values ('admin@congty.com');
+
+-- ===== Cập nhật 03/12/2026: chọn từng ngày, không tính thứ 7 / chủ nhật =====
+alter table public.leave_requests add column dates date[];
+-- (chạy backfill nếu đã có dữ liệu cũ)
+update public.leave_requests r
+set dates = coalesce((
+  select array_agg(d::date order by d)
+  from generate_series(r.start_date, r.end_date, interval '1 day') d
+  where extract(isodow from d) < 6
+), array[r.start_date]);
+alter table public.leave_requests alter column dates set not null;
+alter table public.leave_requests drop constraint leave_range_ok;
+
+create or replace function public.leave_dates_valid(d date[], s date, e date)
+returns boolean
+language sql
+immutable
+set search_path = public
+as $$
+  select cardinality(d) between 1 and 62
+    and e - s <= 92
+    and s = (select min(x) from unnest(d) x)
+    and e = (select max(x) from unnest(d) x)
+    and not exists (select 1 from unnest(d) x where extract(isodow from x) in (6, 7))
+    and (select count(distinct x) from unnest(d) x) = cardinality(d);
+$$;
+
+alter table public.leave_requests
+  add constraint leave_dates_ok check (public.leave_dates_valid(dates, start_date, end_date));

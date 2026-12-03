@@ -199,6 +199,32 @@ dialog[open] { animation: pop .18s ease-out; }
 .req-note { font-size: .9375rem; background: var(--surface); border-radius: 8px; padding: 8px 10px; border: 1px solid var(--border); overflow-wrap: anywhere; }
 .req-act { display: flex; gap: 8px; }
 .req-act .btn { flex: 1; }
+.pk { border: 1px solid var(--border); border-radius: 14px; padding: 10px; background: var(--surface-2); }
+.pk-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.pk-head b { margin: 0 auto; text-transform: capitalize; }
+.pk-dow, .pk-grid { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 4px; }
+.pk-dow div { text-align: center; font-size: .75rem; font-weight: 600; color: var(--muted); padding: 2px 0; }
+.pk-d { position: relative; min-height: 44px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; font-variant-numeric: tabular-nums; transition: background-color .12s ease, border-color .12s ease; user-select: none; }
+.pk-d:hover { border-color: var(--primary); background: var(--primary-soft); }
+.pk-d.today { box-shadow: inset 0 0 0 2px var(--today); }
+.pk-d.sel { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.pk-d.sel:hover { background: var(--primary-hover); }
+.pk-d.sel::after { content: "✓"; position: absolute; top: 1px; right: 5px; font-size: .6875rem; }
+.pk-d.we, .pk-d.we:hover { background: transparent; border-style: dashed; color: var(--muted); opacity: .5; cursor: not-allowed; }
+.pk-d.blank { visibility: hidden; }
+.pk-sum { font-size: .9375rem; padding: 10px 12px; border-radius: 10px; background: var(--primary-soft); color: var(--primary-soft-text); font-weight: 500; overflow-wrap: anywhere; }
+.pk-sum.none { background: var(--surface-2); color: var(--muted); }
+fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.field legend { font-weight: 600; font-size: .9375rem; padding: 0; margin-bottom: 6px; }
+.xrow { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); font-size: .9375rem; }
+.xrow svg { margin-top: 2px; }
+.xrow.ok svg { color: var(--success); }
+.xrow.bad { border-color: var(--danger); background: var(--danger-soft); }
+.xrow.bad svg { color: var(--danger); }
+.xrow span { overflow-wrap: anywhere; min-width: 0; }
+.xlist { max-height: 260px; overflow: auto; }
+.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: .9375rem; }
+a.btn { text-decoration: none; color: inherit; }
 .toasts { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 200; display: flex; flex-direction: column; gap: 8px; width: min(440px, calc(100vw - 24px)); pointer-events: none; }
 .toast { background: var(--text); color: var(--bg); padding: 12px 16px; border-radius: 12px; font-weight: 500; box-shadow: var(--shadow); animation: pop .2s ease-out; display: flex; gap: 10px; align-items: center; }
 .toast.err { background: var(--danger); color: #fff; }
@@ -284,19 +310,22 @@ footer { text-align: center; color: var(--muted); font-size: .8125rem; margin-to
         <select id="fMember" required aria-describedby="eMember"></select>
         <div class="err" id="eMember" role="alert"></div>
       </div>
-      <div class="two">
-        <div class="field">
-          <label for="fFrom">Từ ngày <span class="req" aria-hidden="true">*</span></label>
-          <input type="date" id="fFrom" required aria-describedby="eFrom">
-          <div class="err" id="eFrom" role="alert"></div>
+      <fieldset class="field" aria-describedby="hDates eDates">
+        <legend>Chọn ngày nghỉ <span class="req" aria-hidden="true">*</span></legend>
+        <div class="pk">
+          <div class="pk-head">
+            <button class="btn icon" type="button" id="pkPrev" aria-label="Tháng trước"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+            <b id="pkTitle" aria-live="polite"></b>
+            <button class="btn icon" type="button" id="pkNext" aria-label="Tháng sau"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+          </div>
+          <div class="pk-dow" aria-hidden="true"><div>T2</div><div>T3</div><div>T4</div><div>T5</div><div>T6</div><div>T7</div><div>CN</div></div>
+          <div class="pk-grid" id="pkGrid"></div>
         </div>
-        <div class="field">
-          <label for="fTo">Đến ngày <span class="req" aria-hidden="true">*</span></label>
-          <input type="date" id="fTo" required aria-describedby="eTo">
-          <div class="err" id="eTo" role="alert"></div>
-        </div>
-      </div>
-      <p class="help" id="regCount" aria-live="polite" style="margin:-6px 0 0"></p>
+        <div class="help" id="hDates" style="margin-top:6px">Bấm vào từng ngày để chọn hoặc bỏ chọn, có thể sang tháng khác. Giữ Shift rồi bấm để chọn cả khoảng. Thứ bảy, chủ nhật không tính.</div>
+        <div class="pk-sum none" id="pkSum" aria-live="polite" style="margin-top:8px"></div>
+        <button class="btn ghost" type="button" id="pkClear" style="align-self:flex-start">Bỏ chọn tất cả</button>
+        <div class="err" id="eDates" role="alert"></div>
+      </fieldset>
       <div class="field">
         <label for="fNote">Ghi chú (không bắt buộc)</label>
         <textarea id="fNote" maxlength="300" aria-describedby="hNote"></textarea>
@@ -309,6 +338,30 @@ footer { text-align: center; color: var(--muted); font-size: .8125rem; margin-to
       </div>
     </div>
   </form>
+</dialog>
+
+<!-- Đăng ký bằng Excel -->
+<dialog id="dlgXls" aria-labelledby="xlsTitle">
+  <div class="dh"><h2 id="xlsTitle">Đăng ký nghỉ bằng Excel</h2><button class="btn icon ghost" type="button" data-close aria-label="Đóng"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="db">
+    <div class="note-admin" id="xlsAdminNote" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Bạn đang là admin: ngày nghỉ trong file được duyệt và hiện lên lịch ngay.</span></div>
+    <ol class="steps">
+      <li>Tải file mẫu và điền mỗi dòng một đợt nghỉ.</li>
+      <li>Cột: <b>Họ và tên</b>, <b>Từ ngày</b>, <b>Đến ngày</b> (bỏ trống nếu chỉ nghỉ 1 ngày), <b>Ghi chú</b>. Ngày viết dạng 04/12/2026.</li>
+      <li>Chọn file bên dưới, kiểm tra bản xem trước rồi bấm Gửi. Thứ bảy, chủ nhật tự động bỏ qua.</li>
+    </ol>
+    <a class="btn" href="mau-nghi-phep.xlsx" download style="align-self:flex-start">Tải file mẫu (.xlsx)</a>
+    <div class="field">
+      <label for="xFile">Chọn file đã điền (.xlsx, .xls, .csv)</label>
+      <input type="file" id="xFile" accept=".xlsx,.xls,.csv">
+    </div>
+    <div class="list xlist" id="xPrev" aria-live="polite"></div>
+    <div class="err" id="xErr" role="alert"></div>
+    <div class="df">
+      <button class="btn" type="button" data-close>Hủy</button>
+      <button class="btn primary" type="button" id="xSubmit" disabled>Gửi đăng ký</button>
+    </div>
+  </div>
 </dialog>
 
 <!-- Đăng nhập admin -->
@@ -371,6 +424,7 @@ footer { text-align: center; color: var(--muted); font-size: .8125rem; margin-to
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
 <script>
 (function () {
@@ -396,7 +450,9 @@ footer { text-align: center; color: var(--muted); font-size: .8125rem; margin-to
     clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
     x: '<path d="M18 6 6 18M6 6l12 12"/>',
-    trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>'
+    trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+    upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
+    alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>'
   };
   function ico(n) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + ICON[n] + '</svg>'; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -423,6 +479,19 @@ footer { text-align: center; color: var(--muted); font-size: .8125rem; margin-to
     return c1 === 1 ? g1 : (c2 === 1 ? g2 : m.name);
   }
   function initials(name) { var p = name.trim().split(/\s+/); var s = p.length > 1 ? p[p.length - 2][0] + p[p.length - 1][0] : p[0].slice(0, 2); return s.toUpperCase(); }
+  function isWeekend(s) { var w = new Date(utc(s)).getUTCDay(); return w === 0 || w === 6; }
+  function nextWeekday(s) { var t = addDays(s, 1); while (isWeekend(t)) t = addDays(t, 1); return t; }
+  // Gộp các ngày liên tiếp (bỏ qua T7/CN) thành đoạn: "04/12 – 08/12, 15/12"
+  function datesText(dates) {
+    var a = Array.from(new Set(dates)).sort(), out = [], i = 0;
+    while (i < a.length) {
+      var j = i;
+      while (j + 1 < a.length && a[j + 1] === nextWeekday(a[j])) j++;
+      out.push(i === j ? dmy(a[i]) : dmy(a[i]) + " – " + dmy(a[j]));
+      i = j + 1;
+    }
+    return out.length > 4 ? out.slice(0, 4).join(", ") + " … (" + a.length + " ngày)" : out.join(", ");
+  }
   function localToday() { var t = new Date(); return ymd(t.getFullYear(), t.getMonth(), t.getDate()); }
 
   function toast(msg, isErr) {
@@ -456,13 +525,13 @@ footer { text-align: center; color: var(--muted); font-size: .8125rem; margin-to
   }
   async function loadLeaves() {
     var a = ymd(S.y, S.m, 1), b = ymd(S.y, S.m, dim(S.y, S.m));
-    var r = await sb.from("leave_requests").select("id,member_id,start_date,end_date,note,source").eq("status", "approved").lte("start_date", b).gte("end_date", a);
+    var r = await sb.from("leave_requests").select("id,member_id,start_date,end_date,dates,note,source").eq("status", "approved").lte("start_date", b).gte("end_date", a);
     if (r.error) throw r.error;
     S.leaves = r.data || [];
   }
   async function loadPending() {
     if (!S.isAdmin) { S.pending = []; return; }
-    var r = await sb.from("leave_requests").select("id,member_id,start_date,end_date,note,created_at").eq("status", "pending").order("created_at");
+    var r = await sb.from("leave_requests").select("id,member_id,start_date,end_date,dates,note,created_at").eq("status", "pending").order("created_at");
     if (r.error) throw r.error;
     S.pending = r.data || [];
   }
@@ -492,9 +561,7 @@ footer { text-align: center; color: var(--muted); font-size: .8125rem; margin-to
   function byDay() {
     var map = {}, first = ymd(S.y, S.m, 1), last = ymd(S.y, S.m, dim(S.y, S.m));
     S.leaves.forEach(function (l) {
-      var a = l.start_date < first ? first : l.start_date;
-      var b = l.end_date > last ? last : l.end_date;
-      for (var d = a; d <= b; d = addDays(d, 1)) { (map[d] = map[d] || []).push(l); }
+      (l.dates || []).forEach(function (d) { if (d >= first && d <= last) (map[d] = map[d] || []).push(l); });
     });
     return map;
   }
@@ -504,6 +571,7 @@ footer { text-align: center; color: var(--muted); font-size: .8125rem; margin-to
   function renderActions() {
     var h = "";
     h += '<button class="btn primary" id="btnReg" type="button">' + ico("plus") + '<span>' + (S.isAdmin ? "Thêm ngày nghỉ" : "Đăng ký nghỉ") + '</span></button>';
+    h += '<button class="btn" id="btnXls" type="button">' + ico("upload") + '<span class="lbl-hide">Excel</span></button>';
     if (S.isAdmin) {
       h += '<button class="btn" id="btnPen" type="button">' + ico("clock") + '<span class="lbl-hide">Chờ duyệt</span>' + (S.pending.length ? '<span class="badge" aria-label="' + S.pending.length + ' đơn chờ duyệt">' + S.pending.length + '</span>' : "") + '</button>';
       h += '<button class="btn" id="btnMem" type="button">' + ico("users") + '<span class="lbl-hide">Nhân sự</span></button>';
@@ -550,7 +618,7 @@ footer { text-align: center; color: var(--muted); font-size: .8125rem; margin-to
     if (!S.loading && !list.length) h = '<li class="empty">Cả team đi làm đủ.</li>';
     list.forEach(function (l) {
       var nm = nameOf(l.member_id);
-      h += '<li class="row"><span class="av" style="--h:' + hue(nm) + '" aria-hidden="true">' + esc(initials(nm)) + '</span><div class="who"><b>' + esc(nm) + '</b><span>' + esc(rangeText(l.start_date, l.end_date)) + (l.note ? " · " + esc(l.note) : "") + '</span></div>';
+      h += '<li class="row"><span class="av" style="--h:' + hue(nm) + '" aria-hidden="true">' + esc(initials(nm)) + '</span><div class="who"><b>' + esc(nm) + '</b><span>' + esc(datesText(l.dates)) + (l.note ? " · " + esc(l.note) : "") + '</span></div>';
       if (S.isAdmin) h += '<button class="mini-btn" type="button" data-del="' + l.id + '" aria-label="Xóa ngày nghỉ của ' + esc(nm) + '">' + ico("trash") + '</button>';
       h += '</li>';
     });
@@ -560,8 +628,8 @@ footer { text-align: center; color: var(--muted); font-size: .8125rem; margin-to
   function renderSummary() {
     var first = ymd(S.y, S.m, 1), last = ymd(S.y, S.m, dim(S.y, S.m)), tot = {};
     S.leaves.forEach(function (l) {
-      var a = l.start_date < first ? first : l.start_date, b = l.end_date > last ? last : l.end_date;
-      tot[l.member_id] = (tot[l.member_id] || 0) + diffDays(a, b) + 1;
+      var c = (l.dates || []).filter(function (d) { return d >= first && d <= last; }).length;
+      tot[l.member_id] = (tot[l.member_id] || 0) + c;
     });
     var arr = Object.keys(tot).map(function (k) { return { id: k, v: tot[k] }; }).sort(function (a, b) { return b.v - a.v; });
     var max = arr.length ? arr[0].v : 1, h = "";
@@ -608,6 +676,7 @@ footer { text-align: center; color: var(--muted); font-size: .8125rem; margin-to
   $("actions").addEventListener("click", async function (e) {
     var b = e.target.closest("button"); if (!b) return;
     if (b.id === "btnReg") openRegister();
+    else if (b.id === "btnXls") openExcel();
     else if (b.id === "btnIn") { $("eLogin").textContent = ""; $("dlgLogin").showModal(); $("lEmail").focus(); }
     else if (b.id === "btnOut") { await sb.auth.signOut(); S.isAdmin = false; S.user = null; S.pending = []; toast("Đã đăng xuất."); refresh({ members: false }); }
     else if (b.id === "btnPen") { renderPending(); $("dlgPending").showModal(); }
@@ -638,10 +707,43 @@ footer { text-align: center; color: var(--muted); font-size: .8125rem; margin-to
 
   /* ---------- register ---------- */
   function setErr(id, inputId, msg) { $(id).textContent = msg || ""; var el = $(inputId); if (msg) el.setAttribute("aria-invalid", "true"); else el.removeAttribute("aria-invalid"); }
-  function updateCount() {
-    var a = $("fFrom").value, b = $("fTo").value;
-    $("regCount").textContent = a && b && b >= a ? "Tổng cộng " + (diffDays(a, b) + 1) + " ngày (tính cả thứ bảy, chủ nhật)." : "";
+  /* ---- Chọn ngày nghỉ bằng cách bấm vào lịch ---- */
+  var R = { y: S.y, m: S.m, sel: {}, last: null };
+  function renderPicker() {
+    $("pkTitle").textContent = "Tháng " + (R.m + 1) + " " + R.y;
+    var off = (new Date(R.y, R.m, 1).getDay() + 6) % 7, n = dim(R.y, R.m), today = localToday(), h = "";
+    for (var b = 0; b < off; b++) h += '<span class="pk-d blank" aria-hidden="true"></span>';
+    for (var d = 1; d <= n; d++) {
+      var key = ymd(R.y, R.m, d), we = isWeekend(key), on = !!R.sel[key];
+      var cls = "pk-d" + (we ? " we" : "") + (on ? " sel" : "") + (key === today ? " today" : "");
+      var lab = weekdayName(key) + " ngày " + d + " tháng " + (R.m + 1) + (we ? ", không tính" : "") + (key === today ? ", hôm nay" : "");
+      h += '<button type="button" class="' + cls + '" data-pk="' + key + '" aria-label="' + lab + '"' + (we ? " disabled" : ' aria-pressed="' + on + '"') + '>' + d + '</button>';
+    }
+    $("pkGrid").innerHTML = h;
+    var keys = Object.keys(R.sel).sort(), sum = $("pkSum");
+    sum.className = "pk-sum" + (keys.length ? "" : " none");
+    sum.textContent = keys.length ? "Đã chọn " + keys.length + " ngày: " + datesText(keys) : "Chưa chọn ngày nào.";
   }
+  function pkMove(delta) {
+    var t = new Date(R.y, R.m + delta, 1); R.y = t.getFullYear(); R.m = t.getMonth(); renderPicker();
+  }
+  $("pkPrev").addEventListener("click", function () { pkMove(-1); });
+  $("pkNext").addEventListener("click", function () { pkMove(1); });
+  $("pkClear").addEventListener("click", function () { R.sel = {}; R.last = null; $("eDates").textContent = ""; renderPicker(); });
+  $("pkGrid").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-pk]"); if (!b) return;
+    var key = b.getAttribute("data-pk");
+    $("eDates").textContent = "";
+    if (e.shiftKey && R.last) {
+      var a = R.last < key ? R.last : key, z = R.last < key ? key : R.last;
+      if (diffDays(a, z) > 62) { $("eDates").textContent = "Khoảng chọn quá dài. Hãy chọn từng đợt ngắn hơn."; return; }
+      for (var d = a; d <= z; d = addDays(d, 1)) { if (!isWeekend(d)) R.sel[d] = true; }
+    } else if (R.sel[key]) { delete R.sel[key]; } else { R.sel[key] = true; }
+    R.last = key;
+    renderPicker();
+    var again = $("pkGrid").querySelector('[data-pk="' + key + '"]'); if (again) again.focus();
+  });
+
   function openRegister() {
     if (!S.members.filter(function (m) { return m.active; }).length) {
       toast(S.isAdmin ? "Danh sách nhân sự đang trống. Hãy thêm tên trong mục Nhân sự." : "Danh sách nhân sự chưa có. Báo admin cập nhật giúp nhé.", true);
@@ -653,31 +755,135 @@ footer { text-align: center; color: var(--muted); font-size: .8125rem; margin-to
     var opts = '<option value="">Chọn tên…</option>';
     S.members.filter(function (m) { return m.active; }).forEach(function (m) { opts += '<option value="' + m.id + '">' + esc(m.name) + '</option>'; });
     $("fMember").innerHTML = opts;
-    $("fFrom").value = S.selected; $("fTo").value = S.selected; $("fNote").value = "";
-    ["eMember", "eFrom", "eTo", "eForm"].forEach(function (i) { $(i).textContent = ""; });
-    ["fMember", "fFrom", "fTo"].forEach(function (i) { $(i).removeAttribute("aria-invalid"); });
-    updateCount();
+    $("fNote").value = "";
+    ["eMember", "eDates", "eForm"].forEach(function (i) { $(i).textContent = ""; });
+    $("fMember").removeAttribute("aria-invalid");
+    var p = parse(S.selected); R.y = p.y; R.m = p.m; R.sel = {}; R.last = null;
+    if (!isWeekend(S.selected)) R.sel[S.selected] = true;
+    renderPicker();
     $("dlgReg").showModal(); $("fMember").focus();
   }
-  $("fFrom").addEventListener("change", function () { if (!$("fTo").value || $("fTo").value < $("fFrom").value) $("fTo").value = $("fFrom").value; updateCount(); });
-  $("fTo").addEventListener("change", updateCount);
   $("regForm").addEventListener("submit", async function (e) {
     e.preventDefault();
-    var member = $("fMember").value, a = $("fFrom").value, b = $("fTo").value, note = $("fNote").value.trim(), bad = null;
-    setErr("eMember", "fMember", member ? "" : "Hãy chọn tên người nghỉ."); if (!member) bad = bad || "fMember";
-    setErr("eFrom", "fFrom", a ? "" : "Hãy chọn ngày bắt đầu."); if (!a) bad = bad || "fFrom";
-    var toMsg = !b ? "Hãy chọn ngày kết thúc." : (a && b < a ? "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu." : (a && diffDays(a, b) > 30 ? "Mỗi đơn tối đa 31 ngày. Hãy tách thành nhiều đơn." : ""));
-    setErr("eTo", "fTo", toMsg); if (toMsg) bad = bad || "fTo";
-    if (bad) { $(bad).focus(); return; }
+    var member = $("fMember").value, note = $("fNote").value.trim(), dates = Object.keys(R.sel).sort();
+    setErr("eMember", "fMember", member ? "" : "Hãy chọn tên người nghỉ.");
+    var dMsg = !dates.length ? "Hãy bấm chọn ít nhất một ngày nghỉ trên lịch." : (dates.length > 62 ? "Mỗi đơn tối đa 62 ngày. Hãy tách thành nhiều đơn." : (diffDays(dates[0], dates[dates.length - 1]) > 92 ? "Các ngày chọn cách nhau quá 3 tháng. Hãy tách thành nhiều đơn." : ""));
+    $("eDates").textContent = dMsg;
+    if (!member) { $("fMember").focus(); return; }
+    if (dMsg) { var f = $("pkGrid").querySelector("button:not([disabled])"); if (f) f.focus(); return; }
     var btn = $("regSubmit"), label = btn.textContent; btn.disabled = true; btn.textContent = "Đang gửi…";
-    var row = { member_id: member, start_date: a, end_date: b, note: note || null };
+    var row = { member_id: member, start_date: dates[0], end_date: dates[dates.length - 1], dates: dates, note: note || null };
     if (S.isAdmin) { row.status = "approved"; row.source = "admin"; row.decided_at = new Date().toISOString(); } else { row.status = "pending"; row.source = "request"; }
     var r = await sb.from("leave_requests").insert(row);
     btn.disabled = false; btn.textContent = label;
     if (r.error) { $("eForm").textContent = "Không gửi được: " + r.error.message + ". Hãy thử lại."; return; }
     $("dlgReg").close();
-    toast(S.isAdmin ? "Đã thêm ngày nghỉ vào lịch." : "Đã gửi đăng ký. Ngày nghỉ sẽ hiện trên lịch sau khi admin duyệt.");
-    if (S.isAdmin) { var p = parse(a); if (p.y !== S.y || p.m !== S.m) { setMonth(p.y, p.m); return; } }
+    toast(S.isAdmin ? "Đã thêm " + dates.length + " ngày nghỉ vào lịch." : "Đã gửi đăng ký " + dates.length + " ngày. Ngày nghỉ sẽ hiện trên lịch sau khi admin duyệt.");
+    if (S.isAdmin) { var p = parse(dates[0]); if (p.y !== S.y || p.m !== S.m) { setMonth(p.y, p.m); return; } }
+    refresh({ members: false });
+  });
+
+  /* ---- Đăng ký bằng file Excel ---- */
+  var X = { items: [] };
+  function normName(s) { return String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase().replace(/\s+/g, " ").trim(); }
+  function realYmd(y, m, d) { var t = new Date(Date.UTC(y, m - 1, d)); return (t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d && y >= 2000 && y <= 2100) ? ymd(y, m - 1, d) : null; }
+  function toYmd(v) {
+    if (v === "" || v == null) return null;
+    if (typeof v === "number") {
+      if (v < 20000 || v > 80000) return null;
+      var t = new Date(Math.round((v - 25569) * 86400000)); return ymd(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate());
+    }
+    if (v instanceof Date) return ymd(v.getFullYear(), v.getMonth(), v.getDate());
+    var s = String(v).trim(), a = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/.exec(s);
+    if (a) return realYmd(+a[3], +a[2], +a[1]);
+    a = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+    return a ? realYmd(+a[1], +a[2], +a[3]) : null;
+  }
+  function colOf(head, keys, dflt, used) {
+    for (var i = 0; i < head.length; i++) {
+      if (used.indexOf(i) >= 0) continue;
+      var h = normName(head[i]);
+      for (var k = 0; k < keys.length; k++) if (h.indexOf(keys[k]) >= 0) return i;
+    }
+    return dflt;
+  }
+  function parseSheet(rows) {
+    var head = rows[0] || [], used = [];
+    var cn = colOf(head, ["ho va ten", "ho ten", "ten"], 0, used); used.push(cn);
+    var cf = colOf(head, ["tu ngay", "ngay nghi", "bat dau"], 1, used); used.push(cf);
+    var ct = colOf(head, ["den ngay", "ket thuc"], 2, used); used.push(ct);
+    var cm = colOf(head, ["ghi chu", "ly do"], 3, used);
+    var map = {};
+    S.members.filter(function (m) { return m.active; }).forEach(function (m) { var k = normName(m.name); (map[k] = map[k] || []).push(m); });
+    var items = [];
+    for (var i = 1; i < rows.length; i++) {
+      var r = rows[i] || [], nm = String(r[cn] == null ? "" : r[cn]).trim(), f = r[cf], t = r[ct];
+      var blank = function (v) { return v === "" || v == null; };
+      if (!nm && blank(f) && blank(t)) continue;
+      var it = { line: i + 1, name: nm, error: "", dates: [], member: null, note: String(r[cm] == null ? "" : r[cm]).trim().slice(0, 300) };
+      var c = map[normName(nm)];
+      if (!nm) it.error = "thiếu họ và tên.";
+      else if (!c) it.error = "không thấy “" + nm + "” trong danh sách nhân sự.";
+      else if (c.length > 1) it.error = "tên “" + nm + "” trùng với nhiều người.";
+      else it.member = c[0];
+      if (!it.error) {
+        var a = toYmd(f), b = blank(t) ? a : toYmd(t);
+        if (!a) it.error = "ngày bắt đầu không đọc được (dùng dạng 04/12/2026).";
+        else if (!b) it.error = "ngày kết thúc không đọc được (dùng dạng 04/12/2026).";
+        else if (b < a) it.error = "ngày kết thúc sớm hơn ngày bắt đầu.";
+        else if (diffDays(a, b) > 62) it.error = "mỗi dòng tối đa khoảng 2 tháng.";
+        else {
+          for (var d = a; d <= b; d = addDays(d, 1)) { if (!isWeekend(d)) it.dates.push(d); }
+          if (!it.dates.length) it.error = "chỉ gồm thứ bảy, chủ nhật nên không có ngày nghỉ nào.";
+        }
+      }
+      items.push(it);
+    }
+    return items;
+  }
+  function renderXls() {
+    var ok = X.items.filter(function (i) { return !i.error; }), bad = X.items.length - ok.length, h = "";
+    if (!X.items.length) { $("xPrev").innerHTML = '<div class="empty">Không thấy dòng dữ liệu nào trong file. Hãy điền theo file mẫu.</div>'; $("xSubmit").disabled = true; return; }
+    h += '<div class="help" style="padding:0 2px">' + ok.length + " dòng hợp lệ" + (bad ? ", " + bad + " dòng lỗi (sẽ bị bỏ qua)" : "") + ".</div>";
+    X.items.forEach(function (i) {
+      if (i.error) h += '<div class="xrow bad">' + ico("alert") + '<span><b>Dòng ' + i.line + ":</b> " + esc(i.error) + "</span></div>";
+      else h += '<div class="xrow ok">' + ico("check") + '<span><b>' + esc(i.member.name) + "</b> · " + esc(datesText(i.dates)) + " (" + i.dates.length + " ngày)" + (i.note ? " · " + esc(i.note) : "") + "</span></div>";
+    });
+    $("xPrev").innerHTML = h;
+    $("xSubmit").disabled = !ok.length;
+  }
+  function openExcel() {
+    if (!S.members.filter(function (m) { return m.active; }).length) { toast("Danh sách nhân sự chưa có nên chưa nhận được file. Báo admin thêm tên trước.", true); return; }
+    X = { items: [] }; $("xFile").value = ""; $("xPrev").innerHTML = ""; $("xErr").textContent = "";
+    $("xlsAdminNote").hidden = !S.isAdmin; $("xSubmit").disabled = true;
+    $("xSubmit").textContent = S.isAdmin ? "Lưu và hiện lên lịch" : "Gửi đăng ký";
+    $("dlgXls").showModal();
+  }
+  $("xFile").addEventListener("change", async function () {
+    var f = this.files && this.files[0]; X = { items: [] }; $("xPrev").innerHTML = ""; $("xErr").textContent = ""; $("xSubmit").disabled = true;
+    if (!f) return;
+    if (!window.XLSX) { $("xErr").textContent = "Chưa tải được công cụ đọc Excel. Kiểm tra mạng, đóng cửa sổ này rồi mở lại."; return; }
+    try {
+      var wb = window.XLSX.read(await f.arrayBuffer(), { type: "array" });
+      var sn = wb.SheetNames.indexOf("Đăng ký") >= 0 ? "Đăng ký" : wb.SheetNames[0];
+      X.items = parseSheet(window.XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: "" }));
+      renderXls();
+    } catch (er) { $("xErr").textContent = "Không đọc được file này. Hãy dùng file mẫu (.xlsx) và thử lại."; }
+  });
+  $("xSubmit").addEventListener("click", async function () {
+    var ok = X.items.filter(function (i) { return !i.error; }); if (!ok.length) return;
+    var btn = this, label = btn.textContent; btn.disabled = true; btn.textContent = "Đang gửi…"; $("xErr").textContent = "";
+    var now = new Date().toISOString();
+    var rows = ok.map(function (i) {
+      var row = { member_id: i.member.id, start_date: i.dates[0], end_date: i.dates[i.dates.length - 1], dates: i.dates, note: i.note || null };
+      if (S.isAdmin) { row.status = "approved"; row.source = "admin"; row.decided_at = now; } else { row.status = "pending"; row.source = "request"; }
+      return row;
+    });
+    var r = await sb.from("leave_requests").insert(rows);
+    btn.textContent = label;
+    if (r.error) { btn.disabled = false; $("xErr").textContent = "Không gửi được: " + r.error.message + ". Hãy thử lại."; return; }
+    $("dlgXls").close();
+    toast(S.isAdmin ? "Đã thêm " + rows.length + " đơn vào lịch." : "Đã gửi " + rows.length + " đơn. Ngày nghỉ sẽ hiện trên lịch sau khi admin duyệt.");
     refresh({ members: false });
   });
 
@@ -705,8 +911,8 @@ footer { text-align: center; color: var(--muted); font-size: .8125rem; margin-to
     var h = "";
     if (!S.pending.length) h = '<div class="empty">Không có đơn nào chờ duyệt.</div>';
     S.pending.forEach(function (r) {
-      var nm = nameOf(r.member_id), days = diffDays(r.start_date, r.end_date) + 1;
-      h += '<div class="req-card"><div class="req-top"><span class="av" style="--h:' + hue(nm) + '" aria-hidden="true">' + esc(initials(nm)) + '</span><div class="who"><b>' + esc(nm) + '</b><div class="req-meta">' + esc(rangeText(r.start_date, r.end_date)) + " · " + days + ' ngày</div></div></div>';
+      var nm = nameOf(r.member_id), days = (r.dates || []).length;
+      h += '<div class="req-card"><div class="req-top"><span class="av" style="--h:' + hue(nm) + '" aria-hidden="true">' + esc(initials(nm)) + '</span><div class="who"><b>' + esc(nm) + '</b><div class="req-meta">' + esc(datesText(r.dates)) + " · " + days + ' ngày</div></div></div>';
       if (r.note) h += '<div class="req-note">' + esc(r.note) + '</div>';
       h += '<div class="req-act"><button class="btn primary" type="button" data-ok="' + r.id + '">' + ico("check") + 'Duyệt</button><button class="btn danger" type="button" data-no="' + r.id + '">' + ico("x") + 'Từ chối</button></div></div>';
     });

@@ -15,13 +15,14 @@ Web app một trang (`index.html`) chạy trên GitHub Pages, lưu dữ liệu �
 
 ## 2. Đăng lên GitHub Pages
 
-1. Tạo repo mới trên GitHub (ví dụ `leave-calendar`), tải lên 2 file `index.html` và `config.js`.
+1. Tạo repo mới trên GitHub (ví dụ `leave-calendar`), tải lên 3 file: `index.html`, `config.js` và `mau-nghi-phep.xlsx` (file mẫu Excel để nhân sự tải về).
 2. Vào **Settings > Pages**, ở mục Source chọn **Deploy from a branch**, nhánh `main`, thư mục `/ (root)`, bấm Save.
 3. Sau 1-2 phút, link app có dạng `https://<tên-github>.github.io/leave-calendar/`. Gửi link này cho cả team.
 
 ## 3. Dùng app
 
-- **Nhân sự:** mở link, bấm "Đăng ký nghỉ", chọn tên và ngày. Đơn ở trạng thái chờ duyệt, chưa hiện trên lịch.
+- **Nhân sự:** mở link, bấm "Đăng ký nghỉ", chọn tên rồi bấm vào từng ngày muốn nghỉ trên lịch (có thể sang tháng khác, giữ Shift để chọn cả khoảng). Thứ bảy, chủ nhật không tính và không chọn được. Đơn ở trạng thái chờ duyệt, chưa hiện trên lịch.
+- **Đăng ký bằng Excel:** bấm "Excel", tải file mẫu, điền mỗi dòng một đợt nghỉ (Họ và tên, Từ ngày, Đến ngày, Ghi chú), chọn file để xem trước rồi gửi. Dòng lỗi được báo rõ và bị bỏ qua.
 - **Admin:** bấm "Admin" để đăng nhập. Sau đó có 3 việc:
   - "Chờ duyệt": duyệt hoặc từ chối đơn. Chỉ đơn được duyệt mới hiện trên lịch.
   - "Thêm ngày nghỉ": điền tay, tự động được duyệt.
