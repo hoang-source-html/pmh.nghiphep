@@ -412,6 +412,16 @@ footer { text-align: center; color: var(--muted); font-size: .8125rem; margin-to
   function weekdayName(s) { var p = parse(s); return ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"][new Date(p.y, p.m, p.d).getDay()]; }
   function hue(name) { var h = 0; for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0; return 195 + (h % 7) * 9; }
   function given(name) { var p = name.trim().split(/\s+/); return p[p.length - 1] || name; }
+  function shortName(id) {
+    var m = memberById[id]; if (!m) return "?";
+    var parts = m.name.trim().split(/\s+/), g1 = parts[parts.length - 1], g2 = parts.slice(-2).join(" "), c1 = 0, c2 = 0;
+    S.members.forEach(function (x) {
+      var p = x.name.trim().split(/\s+/);
+      if (p[p.length - 1] === g1) c1++;
+      if (p.slice(-2).join(" ") === g2) c2++;
+    });
+    return c1 === 1 ? g1 : (c2 === 1 ? g2 : m.name);
+  }
   function initials(name) { var p = name.trim().split(/\s+/); var s = p.length > 1 ? p[p.length - 2][0] + p[p.length - 1][0] : p[0].slice(0, 2); return s.toUpperCase(); }
   function localToday() { var t = new Date(); return ymd(t.getFullYear(), t.getMonth(), t.getDate()); }
 
@@ -523,7 +533,7 @@ footer { text-align: center; color: var(--muted); font-size: .8125rem; margin-to
       h += '<span class="n">' + d + '</span>';
       if (list.length) {
         h += '<span class="cnt" aria-hidden="true">' + list.length + '</span><span class="chips" aria-hidden="true">';
-        list.slice(0, 2).forEach(function (l) { var nm = nameOf(l.member_id); h += '<span class="chip" style="--h:' + hue(nm) + '">' + esc(given(nm)) + '</span>'; });
+        list.slice(0, 2).forEach(function (l) { var nm = nameOf(l.member_id); h += '<span class="chip" style="--h:' + hue(nm) + '" title="' + esc(nm) + '">' + esc(shortName(l.member_id)) + '</span>'; });
         h += '</span>';
         if (list.length > 2) h += '<span class="more" aria-hidden="true">+' + (list.length - 2) + ' người</span>';
       }
